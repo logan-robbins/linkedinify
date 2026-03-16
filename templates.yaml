@@ -1,0 +1,9 @@
+# Fallback comment templates when Claude API is unavailable.
+# Use {author} and {topic} as placeholders.
+
+templates:
+  - "Great insights on {topic}, {author}. This resonates with what I've been seeing too."
+  - "Really appreciate you sharing this, {author}. The point about {topic} is spot on."
+  - "Thanks for highlighting this, {author}. Would love to hear more about your experience with {topic}."
+  - "Solid take on {topic}. This aligns with the direction I've been thinking about as well."
+  - "This is a great breakdown of {topic}. Thanks for putting this together, {author}."
