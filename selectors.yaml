@@ -1,0 +1,55 @@
+# LinkedIn DOM selectors with fallback chains.
+# LinkedIn changes their DOM frequently — when selectors break, update here.
+# Each group has a primary selector and ordered fallbacks.
+
+feed:
+  post_container:
+    - "div.feed-shared-update-v2"
+    - "div[data-urn^='urn:li:activity']"
+    - "div.occludable-update"
+
+  post_text:
+    - "div.feed-shared-update-v2__description span.break-words"
+    - "div.feed-shared-text span[dir='ltr']"
+    - "div.update-components-text span.break-words"
+
+  post_author:
+    - "span.feed-shared-actor__name span[aria-hidden='true']"
+    - "span.update-components-actor__name span[aria-hidden='true']"
+    - "a.feed-shared-actor__container-link span.t-bold span"
+
+  post_author_link:
+    - "a.feed-shared-actor__container-link"
+    - "a.update-components-actor__container-link"
+    - "a.app-aware-link[href*='/in/']"
+
+  post_time:
+    - "span.feed-shared-actor__sub-description span.visually-hidden"
+    - "time.feed-shared-actor__sub-description"
+    - "span.update-components-actor__sub-description span.visually-hidden"
+
+  post_likes:
+    - "span.social-details-social-counts__reactions-count"
+    - "button.social-details-social-counts__count-value"
+    - "span.reactions-count"
+
+  post_link:
+    - "a.feed-shared-update-v2__control-anchor"
+    - "a[data-tracking-control-name='feed_detail']"
+
+comment:
+  comment_button:
+    - "button.comment-button"
+    - "button[aria-label*='Comment']"
+    - "button[aria-label*='comment']"
+    - "li.social-details-social-activity button"
+
+  comment_editor:
+    - "div.ql-editor[contenteditable='true']"
+    - "div[role='textbox'][contenteditable='true']"
+    - "div.comments-comment-box__form div[contenteditable]"
+
+  comment_submit:
+    - "button.comments-comment-box__submit-button"
+    - "button[type='submit'][class*='comment']"
+    - "button[data-control-name='comment_submit']"
