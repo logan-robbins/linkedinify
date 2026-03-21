@@ -1,4 +1,9 @@
-"""Persistent WebSocket connection to a Chrome tab via CDP."""
+"""Ephemeral WebSocket connection to a Chrome tab via CDP.
+
+Stealth design: connections are short-lived to minimize the window where
+CDP detection signals (Runtime.enable side effects) are observable.
+Use as a context manager: ``async with CDPConnection(url) as conn:``
+"""
 
 from __future__ import annotations
 
@@ -14,10 +19,14 @@ log = logging.getLogger(__name__)
 
 
 class CDPConnection:
-    """Manages a persistent CDP WebSocket connection to a single Chrome tab.
+    """Manages an ephemeral CDP WebSocket connection to a single Chrome tab.
 
-    Mirrors the daemon approach from chrome-cdp-skill: connect once, hold the
-    session open, auto-reconnect on drops.
+    Designed for short-lived connect → act → disconnect cycles to reduce
+    CDP detection surface.  Use as an async context manager::
+
+        async with CDPConnection(ws_url) as conn:
+            await conn.send("Page.reload")
+            html = await conn.send("DOM.getDocument")
     """
 
     def __init__(self, ws_url: str, reconnect_max_attempts: int = 5) -> None:
@@ -27,11 +36,22 @@ class CDPConnection:
         self._pending: dict[int, asyncio.Future[dict[str, Any]]] = {}
         self._reconnect_max = reconnect_max_attempts
         self._listener_task: asyncio.Task[None] | None = None
+        self._runtime_enabled = False
+
+    # -- context manager (preferred) -----------------------------------------
+
+    async def __aenter__(self) -> CDPConnection:
+        await self.connect()
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.close()
 
     # -- lifecycle -----------------------------------------------------------
 
     async def connect(self) -> None:
         self._ws = await websockets.connect(self._ws_url, max_size=64 * 1024 * 1024)
+        self._runtime_enabled = False
         self._listener_task = asyncio.create_task(self._listen())
         log.info("CDP connected to %s", self._ws_url)
 
@@ -45,6 +65,7 @@ class CDPConnection:
         if self._ws:
             await self._ws.close()
             self._ws = None
+        self._runtime_enabled = False
         log.info("CDP connection closed")
 
     async def reconnect(self) -> None:
@@ -113,7 +134,18 @@ class CDPConnection:
     # -- convenience ---------------------------------------------------------
 
     async def evaluate(self, expression: str) -> Any:
-        """Execute JavaScript in the page context and return the value."""
+        """Execute JavaScript in the page context and return the value.
+
+        WARNING: This triggers Runtime.enable (a CDP detection signal).
+        Prefer DOM.* commands via ``get_document()``, ``query_selector()``,
+        ``get_outer_html()`` when possible.  Use ``evaluate()`` only for
+        complex logic that cannot be expressed with DOM commands.
+        """
+        if not self._runtime_enabled:
+            await self.send("Runtime.enable")
+            self._runtime_enabled = True
+            log.debug("Runtime.enable sent (detection surface increased)")
+
         result = await self.send(
             "Runtime.evaluate",
             {
