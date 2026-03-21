@@ -14,6 +14,7 @@ from ..linkedin.scraper import scrape_posts
 from ..safety.db import Database
 from ..safety.jitter import poll_jitter
 from .matcher import matches_criteria
+from .reviewer import review_and_draft
 
 log = logging.getLogger(__name__)
 
@@ -105,24 +106,29 @@ async def _run_cycle(config: Config, db: Database) -> None:
     matched = [p for p in new_posts if matches_criteria(p, config.watch)]
     log.info("Matched posts: %d", len(matched))
 
-    # Notify for each match
+    # Draft comments and notify for each match
     for post in matched:
-        _notify(post, config)
+        draft = await review_and_draft(post, config.llm)
+        _notify(post, draft, config)
         db.log_action("notified", f"Post by {post.author}: {post.summary(80)}")
 
 
-def _notify(post, config: Config) -> None:
-    """Send notification for a matching post."""
+def _notify(post, draft: str | None, config: Config) -> None:
+    """Send notification for a matching post, including draft comment."""
     title = f"New post from {post.author}"
     body = post.summary(200)
-    url_hint = f"  URL: {post.post_url}" if post.post_url else ""
+    if draft:
+        body += f"\n\nSuggested comment:\n{draft}"
 
     if config.notifications.terminal:
         print(f"\n{'='*60}")
         print(f"  NEW POST from {post.author}")
         print(f"  {post.content[:300]}")
-        if url_hint:
-            print(url_hint)
+        if post.post_url:
+            print(f"  URL: {post.post_url}")
+        if draft:
+            print(f"\n  SUGGESTED COMMENT:")
+            print(f"  {draft}")
         print(f"{'='*60}\n")
 
     if config.notifications.desktop:

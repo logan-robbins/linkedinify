@@ -1,5 +1,6 @@
 # Linkedinify configuration
 # Monitor LinkedIn for new posts from specific people and companies.
+# Notifies you with a draft comment suggestion so you can respond fast.
 
 chrome:
   debug_port: 9222
@@ -17,6 +18,11 @@ watch:
     # - "https://linkedin.com/company/acme"
     # - "Acme Corp"
   keywords: []                   # Optional: only notify if post contains these words
+
+llm:
+  api_key_env: "ANTHROPIC_API_KEY"   # Environment variable holding your API key
+  model: "claude-sonnet-4-6"
+  comment_style: "professional and insightful, 1-2 sentences, no fluff"
 
 notifications:
   desktop: true                  # Desktop notification on new matching post

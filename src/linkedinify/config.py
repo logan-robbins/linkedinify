@@ -29,6 +29,13 @@ class WatchConfig:
 
 
 @dataclass
+class LLMConfig:
+    api_key_env: str = "ANTHROPIC_API_KEY"
+    model: str = "claude-sonnet-4-6"
+    comment_style: str = "professional and insightful, 1-2 sentences, no fluff"
+
+
+@dataclass
 class NotificationsConfig:
     desktop: bool = True
     terminal: bool = True
@@ -41,6 +48,7 @@ class Config:
     chrome: ChromeConfig = field(default_factory=ChromeConfig)
     monitoring: MonitoringConfig = field(default_factory=MonitoringConfig)
     watch: WatchConfig = field(default_factory=WatchConfig)
+    llm: LLMConfig = field(default_factory=LLMConfig)
     notifications: NotificationsConfig = field(default_factory=NotificationsConfig)
 
 
@@ -69,5 +77,6 @@ def load_config(path: Path | str | None = None) -> Config:
         chrome=_build_dataclass(ChromeConfig, raw.get("chrome")),
         monitoring=_build_dataclass(MonitoringConfig, raw.get("monitoring")),
         watch=_build_dataclass(WatchConfig, raw.get("watch")),
+        llm=_build_dataclass(LLMConfig, raw.get("llm")),
         notifications=_build_dataclass(NotificationsConfig, raw.get("notifications")),
     )
