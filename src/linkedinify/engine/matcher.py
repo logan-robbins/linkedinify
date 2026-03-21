@@ -1,60 +1,60 @@
-"""Filter posts against configured matching criteria."""
+"""Match posts against watched people and companies."""
 
 from __future__ import annotations
 
 import logging
-import re
 
-from ..config import MatchingConfig
+from ..config import WatchConfig
 from ..linkedin.post import Post
 
 log = logging.getLogger(__name__)
 
 
-def _matches_topics(post: Post, topics: list[str]) -> bool:
-    """Check if post content mentions any of the configured topics."""
+def _matches_people(post: Post, people: list[str]) -> bool:
+    """Check if post author matches any watched person."""
+    for person in people:
+        if person.startswith("http") and person in post.author_url:
+            return True
+        if person.lower() in post.author.lower():
+            return True
+    return False
+
+
+def _matches_companies(post: Post, companies: list[str]) -> bool:
+    """Check if post author matches any watched company."""
+    for company in companies:
+        if company.startswith("http") and company in post.author_url:
+            return True
+        if company.lower() in post.author.lower():
+            return True
+    return False
+
+
+def _matches_keywords(post: Post, keywords: list[str]) -> bool:
+    """Check if post content contains any of the keywords."""
     content_lower = post.content.lower()
-    for topic in topics:
-        if re.search(re.escape(topic.lower()), content_lower):
-            return True
-    return False
+    return any(kw.lower() in content_lower for kw in keywords)
 
 
-def _matches_authors(post: Post, authors: list[str]) -> bool:
-    """Check if post author matches any configured author name or URL."""
-    for author in authors:
-        # Match by profile URL
-        if author.startswith("http") and author in post.author_url:
-            return True
-        # Match by display name (case-insensitive substring)
-        if author.lower() in post.author.lower():
-            return True
-    return False
+def matches_criteria(post: Post, config: WatchConfig) -> bool:
+    """Check if a post is from a watched person or company.
 
-
-def matches_criteria(post: Post, config: MatchingConfig) -> bool:
-    """Check if a post matches the configured criteria.
-
-    mode="any": at least one criterion must match
-    mode="all": all specified criteria must match
+    A post matches if:
+    - The author matches any watched person OR company
+    - AND (if keywords are set) the post contains at least one keyword
     """
-    results: list[bool] = []
+    person_match = _matches_people(post, config.people) if config.people else False
+    company_match = _matches_companies(post, config.companies) if config.companies else False
 
-    if config.topics:
-        results.append(_matches_topics(post, config.topics))
-    if config.authors:
-        results.append(_matches_authors(post, config.authors))
-
-    if not results:
-        # No criteria configured — match nothing
+    if not person_match and not company_match:
         return False
 
-    if config.mode == "all":
-        matched = all(results)
-    else:
-        matched = any(results)
+    # Optional keyword filter
+    if config.keywords:
+        if not _matches_keywords(post, config.keywords):
+            return False
 
-    if matched:
+    if person_match or company_match:
         log.info("Post matched: %s", post)
 
-    return matched
+    return True

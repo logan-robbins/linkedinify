@@ -1,6 +1,6 @@
 # LinkedIn DOM selectors with fallback chains.
 # LinkedIn changes their DOM frequently — when selectors break, update here.
-# Each group has a primary selector and ordered fallbacks.
+# Each key has an ordered list of selectors to try.
 
 feed:
   post_container:
@@ -32,24 +32,3 @@ feed:
     - "span.social-details-social-counts__reactions-count"
     - "button.social-details-social-counts__count-value"
     - "span.reactions-count"
-
-  post_link:
-    - "a.feed-shared-update-v2__control-anchor"
-    - "a[data-tracking-control-name='feed_detail']"
-
-comment:
-  comment_button:
-    - "button.comment-button"
-    - "button[aria-label*='Comment']"
-    - "button[aria-label*='comment']"
-    - "li.social-details-social-activity button"
-
-  comment_editor:
-    - "div.ql-editor[contenteditable='true']"
-    - "div[role='textbox'][contenteditable='true']"
-    - "div.comments-comment-box__form div[contenteditable]"
-
-  comment_submit:
-    - "button.comments-comment-box__submit-button"
-    - "button[type='submit'][class*='comment']"
-    - "button[data-control-name='comment_submit']"

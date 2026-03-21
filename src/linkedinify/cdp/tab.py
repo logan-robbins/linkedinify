@@ -4,54 +4,42 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
 
 import aiohttp
 
 log = logging.getLogger(__name__)
 
-DEFAULT_DEBUG_PORT = 9222
-
 
 @dataclass
-class TabInfo:
-    id: str
+class Tab:
     title: str
     url: str
     ws_url: str
-    tab_type: str
 
 
-async def discover_tabs(port: int = DEFAULT_DEBUG_PORT) -> list[TabInfo]:
-    """GET http://localhost:{port}/json to enumerate open tabs."""
+async def find_linkedin_tabs(port: int = 9222) -> list[Tab]:
+    """Find all LinkedIn tabs open in Chrome.
+
+    Queries the Chrome remote debugging endpoint to discover tabs
+    with LinkedIn URLs.
+    """
     endpoint = f"http://localhost:{port}/json"
-    async with aiohttp.ClientSession() as session:
-        async with session.get(endpoint) as resp:
-            resp.raise_for_status()
-            data: list[dict[str, Any]] = await resp.json()
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(endpoint) as resp:
+                tabs_data = await resp.json()
+    except Exception:
+        log.error("Cannot connect to Chrome at port %d. Is --remote-debugging-port=%d set?", port, port)
+        return []
 
-    tabs = []
-    for entry in data:
-        ws_url = entry.get("webSocketDebuggerUrl")
-        if not ws_url:
-            continue
-        tabs.append(
-            TabInfo(
-                id=entry.get("id", ""),
-                title=entry.get("title", ""),
-                url=entry.get("url", ""),
-                ws_url=ws_url,
-                tab_type=entry.get("type", "page"),
-            )
-        )
-    log.info("Discovered %d tabs on port %d", len(tabs), port)
-    return tabs
+    linkedin_tabs = []
+    for tab_data in tabs_data:
+        url = tab_data.get("url", "")
+        if "linkedin.com" in url and tab_data.get("webSocketDebuggerUrl"):
+            linkedin_tabs.append(Tab(
+                title=tab_data.get("title", ""),
+                url=url,
+                ws_url=tab_data["webSocketDebuggerUrl"],
+            ))
 
-
-async def find_tab(url_substring: str, port: int = DEFAULT_DEBUG_PORT) -> TabInfo | None:
-    """Find the first tab whose URL contains the given substring."""
-    tabs = await discover_tabs(port)
-    for tab in tabs:
-        if url_substring in tab.url:
-            return tab
-    return None
+    return linkedin_tabs

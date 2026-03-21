@@ -1,37 +1,25 @@
 # Linkedinify configuration
-# Copy this file and customize for your use case.
+# Monitor LinkedIn for new posts from specific people and companies.
 
 chrome:
   debug_port: 9222
 
 monitoring:
-  base_interval_seconds: 120     # Base time between feed checks
-  jitter_max_seconds: 60         # Max random jitter added to interval
+  base_interval_seconds: 120     # Base time between checks
+  jitter_max_seconds: 60         # Random jitter added to interval
   max_session_hours: 8           # Auto-shutdown after this many hours
 
-matching:
-  mode: any                      # "any" = match if any criterion hits; "all" = all must match
-  topics:
-    - "machine learning"
-    - "startup"
-    - "product management"
-  authors: []                    # LinkedIn profile URLs or display names
+watch:
+  people:                        # LinkedIn profile URLs or display names
     # - "https://linkedin.com/in/someone"
     # - "Jane Doe"
-  min_recency_minutes: 60        # Only consider posts from the last N minutes
-
-comments:
-  style: "professional and insightful, 1-2 sentences, no fluff"
-  anthropic_api_key_env: "ANTHROPIC_API_KEY"    # Environment variable name
-  model: "claude-sonnet-4-6"
+  companies:                     # Company page URLs or names
+    # - "https://linkedin.com/company/acme"
+    # - "Acme Corp"
+  keywords: []                   # Optional: only notify if post contains these words
 
 notifications:
-  desktop: true                  # Desktop notification when a draft is ready
-  terminal: true                 # Print to stdout
+  desktop: true                  # Desktop notification on new matching post
+  terminal: true                 # Print to terminal
+  sound: true                    # Terminal bell
   webhook_url: null              # Optional Slack/Discord webhook URL
-
-safety:
-  max_comments_per_day: 15
-  max_comments_per_hour: 3
-  min_cooldown_seconds: 300      # Minimum seconds between posting comments
-  dry_run: false                 # If true, log actions without actually posting
